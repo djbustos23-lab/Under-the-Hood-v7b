@@ -1,0 +1,24 @@
+{
+  "name": "Under the Hood",
+  "short_name": "Under the Hood",
+  "description": "One fact a day about how things actually work.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#fffef9",
+  "theme_color": "#fffef9",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

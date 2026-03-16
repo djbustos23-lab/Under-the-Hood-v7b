@@ -1,0 +1,950 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
+  <meta name="apple-mobile-web-app-capable" content="yes"/>
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+  <meta name="apple-mobile-web-app-title" content="Under the Hood"/>
+  <meta name="theme-color" content="#fffef9"/>
+  <link rel="manifest" href="manifest.json"/>
+  <link rel="apple-touch-icon" href="icons/icon-192.png"/>
+  <title>Under the Hood</title>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,500;1,9..144,300;1,9..144,500&family=DM+Sans:wght@400;500&display=swap" rel="stylesheet"/>
+  <style>
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+    :root{
+      --bg:#fffef9;--bg2:#f7f5ed;--bg3:#eeebdf;
+      --text:#1c1a14;--text2:#6b6450;--text3:#b0a990;
+      --blue:#1A6BAA;--blue-light:#5BAFED;--blue-bg:#E8F4FD;
+      --border:rgba(28,26,20,0.09);--border2:rgba(28,26,20,0.16);
+      --radius:18px;
+      --safe-top:env(safe-area-inset-top,0px);
+      --safe-bottom:env(safe-area-inset-bottom,0px);
+    }
+    @media(prefers-color-scheme:dark){:root{
+      --bg:#161510;--bg2:#1e1c15;--bg3:#272419;
+      --text:#f0ede0;--text2:#9e9880;--text3:#5a5642;
+      --blue:#5BAFED;--blue-light:#5BAFED;--blue-bg:#0e1e2e;
+      --border:rgba(240,237,224,0.07);--border2:rgba(240,237,224,0.14);
+    }}
+    html,body{height:100%;width:100%;background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;-webkit-font-smoothing:antialiased;overflow:hidden;}
+    .app{display:flex;flex-direction:column;height:100%;width:100%;max-width:430px;margin:0 auto;padding:calc(var(--safe-top) + 14px) 16px calc(var(--safe-bottom) + 14px);box-sizing:border-box;}
+
+    /* Header */
+    .header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;width:100%;min-width:0;}
+    .logo{display:flex;align-items:center;gap:8px;min-width:0;flex:1;}
+    .logo-mark{width:32px;height:32px;flex-shrink:0;}
+    .logo-text{font-family:'Fraunces',serif;font-size:17px;font-weight:500;letter-spacing:-0.01em;color:var(--text);white-space:nowrap;}
+    .header-actions{display:flex;gap:8px;flex-shrink:0;margin-left:8px;}
+    .icon-btn{width:34px;height:34px;border-radius:50%;border:0.5px solid var(--border2);background:var(--bg2);display:flex;align-items:center;justify-content:center;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background 0.15s;flex-shrink:0;}
+    .icon-btn:active{background:var(--bg3);}
+    .icon-btn svg{width:16px;height:16px;stroke:var(--text2);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;}
+
+    /* Daily challenge card */
+    .challenge-card{background:var(--blue-bg);border:0.5px solid rgba(26,107,170,0.2);border-radius:var(--radius);padding:18px 20px;margin-bottom:12px;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:opacity 0.15s;}
+    .challenge-card:active{opacity:0.85;}
+    .challenge-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;}
+    .challenge-label{font-size:10px;font-weight:500;letter-spacing:0.1em;text-transform:uppercase;color:var(--blue);}
+    .challenge-date{font-size:11px;color:var(--blue);opacity:0.7;}
+    .challenge-title{font-family:'Fraunces',serif;font-size:17px;font-weight:500;line-height:1.3;color:var(--text);letter-spacing:-0.01em;}
+
+    /* Main scroll area */
+    .main-scroll{flex:1;overflow-y:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;}
+    .main-scroll::-webkit-scrollbar{display:none;}
+
+    /* Personal facts section */
+    .section-label{font-size:10px;font-weight:500;letter-spacing:0.1em;text-transform:uppercase;color:var(--text3);margin-bottom:10px;}
+    .fact-card{background:var(--bg2);border-radius:var(--radius);border:0.5px solid var(--border);padding:20px 20px 18px;margin-bottom:10px;transition:opacity 0.2s ease;}
+    .fact-card.fading{opacity:0;}
+    .card-top{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:14px;}
+    .badge{font-size:10px;font-weight:500;letter-spacing:0.07em;text-transform:uppercase;padding:3px 9px;border-radius:100px;background:var(--blue-bg);color:var(--blue);border:0.5px solid rgba(26,107,170,0.2);}
+    .fact-num{font-size:11px;color:var(--text3);background:var(--bg3);border-radius:100px;padding:3px 9px;}
+    .fact-title{font-family:'Fraunces',serif;font-size:19px;font-weight:500;line-height:1.3;color:var(--text);margin-bottom:10px;letter-spacing:-0.02em;}
+    .fact-body{font-size:14px;line-height:1.75;color:var(--text2);}
+    .kicker{margin-top:14px;padding:12px 14px;background:var(--bg);border-radius:11px;border:0.5px solid var(--border);}
+    .kicker-label{font-size:10px;font-weight:500;letter-spacing:0.1em;text-transform:uppercase;color:var(--blue);margin-bottom:4px;}
+    .kicker-text{font-family:'Fraunces',serif;font-style:italic;font-weight:300;font-size:13px;line-height:1.6;color:var(--text2);}
+
+    /* Bottom bar */
+    .bottom{display:flex;align-items:center;justify-content:space-between;margin-top:12px;flex-shrink:0;}
+    .streak-info{display:flex;flex-direction:column;gap:1px;}
+    .streak-num{font-size:22px;font-weight:500;font-family:'Fraunces',serif;color:var(--text);line-height:1;}
+    .streak-lbl{font-size:11px;color:var(--text3);}
+    .bottom-actions{display:flex;gap:8px;align-items:center;}
+    .share-btn{display:flex;align-items:center;gap:6px;font-family:'DM Sans',sans-serif;font-size:13px;font-weight:500;color:var(--text2);background:var(--bg2);border:0.5px solid var(--border2);border-radius:100px;padding:9px 16px;cursor:pointer;-webkit-tap-highlight-color:transparent;}
+    .share-btn:active{transform:scale(0.97);}
+    .share-btn svg{width:14px;height:14px;stroke:var(--text2);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;}
+    .next-btn{font-family:'DM Sans',sans-serif;font-size:14px;font-weight:500;color:var(--bg);background:var(--text);border:none;border-radius:100px;padding:10px 22px;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform 0.12s,opacity 0.12s;}
+    .next-btn:active{transform:scale(0.96);opacity:0.85;}
+
+    /* Install banner */
+    .install-banner{display:none;align-items:center;gap:8px;background:var(--blue-bg);border:0.5px solid rgba(26,107,170,0.3);border-radius:11px;padding:10px 13px;margin-bottom:12px;font-size:12px;color:var(--text2);}
+    .install-banner.show{display:flex;}
+    .install-x{margin-left:auto;background:none;border:none;color:var(--text3);font-size:17px;cursor:pointer;padding:0 2px;line-height:1;}
+
+    /* Toast */
+    .toast{position:fixed;bottom:calc(var(--safe-bottom) + 80px);left:50%;transform:translateX(-50%) translateY(10px);background:var(--text);color:var(--bg);font-size:13px;padding:9px 18px;border-radius:100px;opacity:0;transition:all 0.25s ease;pointer-events:none;white-space:nowrap;z-index:200;}
+    .toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+
+    /* Overlay + Panel */
+    .overlay{position:fixed;inset:0;background:rgba(0,0,0,0);pointer-events:none;transition:background 0.28s ease;z-index:50;}
+    .overlay.open{background:rgba(0,0,0,0.35);pointer-events:all;}
+    .panel{position:fixed;top:0;right:0;bottom:0;width:88%;max-width:360px;background:var(--bg);display:flex;flex-direction:column;transform:translateX(100%);transition:transform 0.28s cubic-bezier(0.32,0,0.16,1);z-index:51;overflow:hidden;}
+    .panel.open{transform:translateX(0);}
+
+    /* Panel shared */
+    .panel-page{display:none;flex-direction:column;height:100%;}
+    .panel-page.active{display:flex;}
+    .panel-header{display:flex;align-items:center;justify-content:space-between;padding:calc(var(--safe-top) + 18px) 20px 16px;border-bottom:0.5px solid var(--border);flex-shrink:0;}
+    .panel-page-header{display:flex;align-items:center;gap:10px;padding:calc(var(--safe-top) + 18px) 20px 16px;border-bottom:0.5px solid var(--border);flex-shrink:0;}
+    .panel-title{font-family:'Fraunces',serif;font-size:18px;font-weight:500;color:var(--text);}
+    .page-title{font-family:'Fraunces',serif;font-size:18px;font-weight:500;color:var(--text);}
+    .close-btn{width:30px;height:30px;border-radius:50%;border:0.5px solid var(--border2);background:var(--bg2);display:flex;align-items:center;justify-content:center;cursor:pointer;-webkit-tap-highlight-color:transparent;}
+    .close-btn svg{width:14px;height:14px;stroke:var(--text2);fill:none;stroke-width:2;stroke-linecap:round;}
+    .back-btn{width:30px;height:30px;border-radius:50%;border:0.5px solid var(--border2);background:var(--bg2);display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;-webkit-tap-highlight-color:transparent;}
+    .back-btn svg{width:14px;height:14px;stroke:var(--text2);fill:none;stroke-width:2;stroke-linecap:round;}
+    .panel-scroll{flex:1;overflow-y:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding:16px;}
+    .panel-scroll::-webkit-scrollbar{display:none;}
+
+    /* Menu nav */
+    .panel-nav{padding:16px;}
+    .nav-item{display:flex;align-items:center;justify-content:space-between;padding:16px 18px;background:var(--bg2);border-radius:14px;border:0.5px solid var(--border);margin-bottom:10px;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background 0.15s;}
+    .nav-item:active{background:var(--bg3);}
+    .nav-item-left{display:flex;align-items:center;gap:12px;}
+    .nav-icon{width:36px;height:36px;border-radius:10px;background:var(--blue-bg);display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+    .nav-icon svg{width:18px;height:18px;stroke:var(--blue);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;}
+    .nav-item-title{font-size:15px;font-weight:500;color:var(--text);}
+    .nav-item-sub{font-size:12px;color:var(--text3);margin-top:1px;}
+    .nav-chevron{width:16px;height:16px;stroke:var(--text3);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;}
+
+    /* Progress */
+    .stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px;}
+    .stat-card{background:var(--bg2);border:0.5px solid var(--border);border-radius:14px;padding:14px 16px;}
+    .stat-card.accent{background:var(--blue-bg);border-color:rgba(26,107,170,0.2);}
+    .stat-value{font-family:'Fraunces',serif;font-size:26px;font-weight:500;color:var(--text);line-height:1;}
+    .stat-card.accent .stat-value{color:var(--blue);}
+    .stat-label{font-size:11px;color:var(--text3);margin-top:4px;}
+    .progress-section{margin-bottom:16px;}
+    .progress-label{font-size:11px;font-weight:500;letter-spacing:0.08em;text-transform:uppercase;color:var(--text3);margin-bottom:10px;}
+    .progress-bar-wrap{background:var(--bg3);border-radius:100px;height:6px;margin-bottom:6px;overflow:hidden;}
+    .progress-bar-fill{height:100%;border-radius:100px;background:var(--blue);transition:width 0.6s ease;}
+    .cat-row{display:flex;align-items:center;gap:10px;margin-bottom:8px;}
+    .cat-row-label{font-size:12px;color:var(--text2);width:100px;flex-shrink:0;}
+    .cat-row-bar{flex:1;background:var(--bg3);border-radius:100px;height:5px;overflow:hidden;}
+    .cat-row-fill{height:100%;border-radius:100px;background:var(--blue);}
+    .cat-row-count{font-size:11px;color:var(--text3);width:32px;text-align:right;flex-shrink:0;}
+    .info-row{display:flex;align-items:center;justify-content:space-between;padding:11px 0;border-bottom:0.5px solid var(--border);}
+    .info-row:last-child{border-bottom:none;}
+    .info-key{font-size:13px;color:var(--text2);}
+    .info-val{font-size:13px;font-weight:500;color:var(--text);}
+
+    /* Knowledge Bank */
+    /* Calendar strip */
+    .cal-section{margin-bottom:16px;}
+    .cal-scroll{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:4px;-webkit-overflow-scrolling:touch;}
+    .cal-scroll::-webkit-scrollbar{display:none;}
+    .cal-day{display:flex;flex-direction:column;align-items:center;gap:4px;flex-shrink:0;cursor:pointer;-webkit-tap-highlight-color:transparent;}
+    .cal-day-label{font-size:9px;color:var(--text3);text-transform:uppercase;letter-spacing:0.06em;}
+    .cal-day-num{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:500;color:var(--text2);background:var(--bg2);border:0.5px solid var(--border);}
+    .cal-day.has-read .cal-day-num{background:var(--blue-bg);color:var(--blue);border-color:rgba(26,107,170,0.3);}
+    .cal-day.today .cal-day-num{background:var(--blue);color:white;border-color:var(--blue);}
+    .cal-dot{width:4px;height:4px;border-radius:50%;background:transparent;}
+    .cal-day.has-read .cal-dot{background:var(--blue);}
+
+    /* KB category grid */
+    .kb-cat-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:8px;}
+    .kb-cat-card{background:var(--bg2);border:0.5px solid var(--border);border-radius:14px;padding:16px 14px;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background 0.15s;}
+    .kb-cat-card:active{background:var(--bg3);}
+    .kb-cat-card.full-width{grid-column:1/-1;}
+    .kb-cat-name{font-size:13px;font-weight:500;color:var(--text);margin-bottom:3px;}
+    .kb-cat-count{font-size:11px;color:var(--text3);}
+    .kb-fact-item{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;background:var(--bg2);border-radius:12px;border:0.5px solid var(--border);margin-bottom:8px;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background 0.15s;}
+    .kb-fact-item:active{background:var(--bg3);}
+    .kb-fact-item.unread{border-color:rgba(26,107,170,0.25);background:var(--blue-bg);}
+    .kb-fact-item.locked{opacity:0.45;}
+    .kb-fact-title{font-family:'Fraunces',serif;font-size:14px;font-weight:500;color:var(--text);line-height:1.3;flex:1;padding-right:8px;}
+    .kb-dot{width:7px;height:7px;border-radius:50%;background:var(--blue);flex-shrink:0;}
+    .kb-dot.read{background:var(--border2);}
+    .kb-lock{width:12px;height:12px;stroke:var(--text3);fill:none;stroke-width:1.8;flex-shrink:0;}
+
+    /* Fact detail */
+    .detail-badge{display:inline-flex;font-size:10px;font-weight:500;letter-spacing:0.07em;text-transform:uppercase;padding:3px 9px;border-radius:100px;background:var(--blue-bg);color:var(--blue);border:0.5px solid rgba(26,107,170,0.2);margin-bottom:14px;}
+    .detail-title{font-family:'Fraunces',serif;font-size:20px;font-weight:500;line-height:1.3;color:var(--text);margin-bottom:12px;letter-spacing:-0.02em;}
+    .detail-body{font-size:14px;line-height:1.75;color:var(--text2);margin-bottom:16px;}
+    .detail-kicker{padding:13px 15px;background:var(--bg2);border-radius:11px;border:0.5px solid var(--border);}
+    .detail-kicker-label{font-size:10px;font-weight:500;letter-spacing:0.1em;text-transform:uppercase;color:var(--blue);margin-bottom:5px;}
+    .detail-kicker-text{font-family:'Fraunces',serif;font-style:italic;font-weight:300;font-size:13px;line-height:1.6;color:var(--text2);}
+
+    /* Coming soon */
+    .coming-soon{display:flex;flex-direction:column;align-items:center;justify-content:center;flex:1;text-align:center;padding:40px 24px;}
+    .coming-icon{width:64px;height:64px;border-radius:20px;background:var(--blue-bg);display:flex;align-items:center;justify-content:center;margin-bottom:20px;}
+    .coming-icon svg{width:28px;height:28px;stroke:var(--blue);fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;}
+    .coming-title{font-family:'Fraunces',serif;font-size:22px;font-weight:500;color:var(--text);margin-bottom:10px;letter-spacing:-0.02em;}
+    .coming-body{font-size:14px;line-height:1.7;color:var(--text2);max-width:240px;}
+    .coming-hint{margin-top:28px;font-size:12px;color:var(--text3);}
+    .pill-btn{margin-top:12px;font-family:'DM Sans',sans-serif;font-size:13px;font-weight:500;color:var(--bg);background:var(--text);border:none;border-radius:100px;padding:10px 22px;cursor:pointer;-webkit-tap-highlight-color:transparent;}
+  </style>
+</head>
+<body>
+<div style="position:relative;height:100%;">
+<div class="toast" id="toast"></div>
+
+<!-- MAIN VIEW -->
+<div class="app">
+  <div class="header">
+    <div class="logo">
+      <svg class="logo-mark" viewBox="0 0 56 56" fill="none">
+        <rect width="56" height="56" rx="13" fill="#C8DFF2"/>
+        <path d="M28 12C21.37 12 16 17.37 16 24C16 28.4 18.32 32.26 21.8 34.46V39.2C21.8 40.3 22.7 41.2 23.8 41.2H32.2C33.3 41.2 34.2 40.3 34.2 39.2V34.46C37.68 32.26 40 28.4 40 24C40 17.37 34.63 12 28 12Z" fill="none" stroke="#1A6BAA" stroke-width="1.8"/>
+        <rect x="23.5" y="42.8" width="9" height="1.9" rx="0.95" fill="#1A6BAA"/>
+        <rect x="24.8" y="45.6" width="6.4" height="1.9" rx="0.95" fill="#1A6BAA"/>
+        <text x="28.2" y="27" text-anchor="middle" font-family="Fraunces,Georgia,serif" font-style="italic" font-weight="600" font-size="9" fill="#1A6BAA">uth</text>
+        <line x1="28" y1="3" x2="28" y2="9" stroke="#1A6BAA" stroke-width="1.8" stroke-linecap="round"/>
+        <line x1="11" y1="10" x2="13.8" y2="12.8" stroke="#1A6BAA" stroke-width="1.8" stroke-linecap="round"/>
+        <line x1="45" y1="10" x2="42.2" y2="12.8" stroke="#1A6BAA" stroke-width="1.8" stroke-linecap="round"/>
+        <line x1="9" y1="24" x2="12.8" y2="24" stroke="#1A6BAA" stroke-width="1.8" stroke-linecap="round"/>
+        <line x1="47" y1="24" x2="43.2" y2="24" stroke="#1A6BAA" stroke-width="1.8" stroke-linecap="round"/>
+      </svg>
+      <span class="logo-text">Under the Hood</span>
+    </div>
+    <div class="header-actions">
+      <button class="icon-btn" onclick="openPanel()">
+        <svg viewBox="0 0 24 24"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <div id="install-banner" class="install-banner">
+    <span>📲</span>
+    <span>Tap <strong>Share → Add to Home Screen</strong> to install</span>
+    <button class="install-x" onclick="dismissBanner()">×</button>
+  </div>
+
+  <!-- Daily Challenge Card -->
+  <div class="challenge-card" id="challenge-card" onclick="openChallengeDetail()">
+    <div class="challenge-header">
+      <span class="challenge-label">Daily Challenge</span>
+      <span class="challenge-date" id="challenge-date"></span>
+    </div>
+    <div class="fact-title" id="challenge-title" style="font-size:17px;margin-bottom:0;"></div>
+  </div>
+
+  <!-- Personal facts -->
+  <div class="main-scroll">
+    <div class="section-label" style="margin-top:2px;">Your facts today</div>
+    <div id="facts-container"></div>
+  </div>
+
+  <div class="bottom">
+    <div class="streak-info">
+      <span class="streak-num" id="streak-num">0</span>
+      <span class="streak-lbl">facts read</span>
+    </div>
+    <div class="bottom-actions">
+      <button class="share-btn" onclick="shareFact()">
+        <svg viewBox="0 0 24 24"><path d="M4 12v8a2 2 0 002 2h12a2 2 0 002-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
+        Share
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- OVERLAY -->
+<div class="overlay" id="overlay" onclick="closePanel()"></div>
+
+<!-- SLIDE PANEL -->
+<div class="panel" id="panel">
+
+  <!-- Menu home -->
+  <div class="panel-page active" id="page-menu">
+    <div class="panel-header">
+      <span class="panel-title">Menu</span>
+      <button class="close-btn" onclick="closePanel()">
+        <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="panel-nav">
+      <div class="nav-item" onclick="showPage('page-progress');buildProgress();">
+        <div class="nav-item-left">
+          <div class="nav-icon"><svg viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></div>
+          <div><div class="nav-item-title">My Progress</div><div class="nav-item-sub">Stats, streak & breakdown</div></div>
+        </div>
+        <svg class="nav-chevron" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
+      </div>
+      <div class="nav-item" onclick="showPage('page-kb');buildKB();">
+        <div class="nav-item-left">
+          <div class="nav-icon"><svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/></svg></div>
+          <div><div class="nav-item-title">Knowledge Bank</div><div class="nav-item-sub">Browse facts & daily archive</div></div>
+        </div>
+        <svg class="nav-chevron" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
+      </div>
+      <div class="nav-item" onclick="showPage('page-friends')">
+        <div class="nav-item-left">
+          <div class="nav-icon"><svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg></div>
+          <div><div class="nav-item-title">Friends</div><div class="nav-item-sub">Streaks & social</div></div>
+        </div>
+        <svg class="nav-chevron" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
+      </div>
+      <div class="nav-item" onclick="showPage('page-settings')">
+        <div class="nav-item-left">
+          <div class="nav-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg></div>
+          <div><div class="nav-item-title">Settings</div><div class="nav-item-sub">Preferences & data</div></div>
+        </div>
+        <svg class="nav-chevron" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
+      </div>
+    </div>
+  </div>
+
+  <!-- My Progress -->
+  <div class="panel-page" id="page-progress">
+    <div class="panel-page-header">
+      <button class="back-btn" onclick="showPage('page-menu')"><svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg></button>
+      <span class="page-title">My Progress</span>
+    </div>
+    <div class="panel-scroll" id="progress-content"></div>
+  </div>
+
+  <!-- Knowledge Bank -->
+  <div class="panel-page" id="page-kb">
+    <div class="panel-page-header">
+      <button class="back-btn" onclick="showPage('page-menu')"><svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg></button>
+      <span class="page-title">Knowledge Bank</span>
+    </div>
+    <div class="panel-scroll" id="kb-content"></div>
+  </div>
+
+  <!-- KB fact list -->
+  <div class="panel-page" id="page-kb-list">
+    <div class="panel-page-header">
+      <button class="back-btn" onclick="showPage('page-kb')"><svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg></button>
+      <span class="page-title" id="kb-list-title"></span>
+    </div>
+    <div class="panel-scroll" id="kb-list-content"></div>
+  </div>
+
+  <!-- Fact detail -->
+  <div class="panel-page" id="page-fact-detail">
+    <div class="panel-page-header">
+      <button class="back-btn" id="fact-detail-back" onclick="showPage('page-kb-list')"><svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg></button>
+      <span class="page-title">Fact</span>
+    </div>
+    <div class="panel-scroll" id="fact-detail-content"></div>
+  </div>
+
+  <!-- Challenge detail -->
+  <div class="panel-page" id="page-challenge-detail">
+    <div class="panel-page-header">
+      <button class="back-btn" onclick="closePanel()"><svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg></button>
+      <span class="page-title">Daily Challenge</span>
+    </div>
+    <div class="panel-scroll" id="challenge-detail-content"></div>
+  </div>
+
+  <!-- Friends -->
+  <div class="panel-page" id="page-friends">
+    <div class="panel-page-header">
+      <button class="back-btn" onclick="showPage('page-menu')"><svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg></button>
+      <span class="page-title">Friends</span>
+    </div>
+    <div class="coming-soon">
+      <div class="coming-icon"><svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg></div>
+      <div class="coming-title">Coming soon</div>
+      <div class="coming-body">Friend streaks, shared progress, and social features are on the way.</div>
+      <div class="coming-hint">For now, share a fact and get a friend curious 👇</div>
+      <button class="pill-btn" onclick="closePanel();setTimeout(shareFact,300);">Share a fact</button>
+    </div>
+  </div>
+
+  <!-- Settings -->
+  <div class="panel-page" id="page-settings">
+    <div class="panel-page-header">
+      <button class="back-btn" onclick="showPage('page-menu')"><svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg></button>
+      <span class="page-title">Settings</span>
+    </div>
+    <div class="coming-soon">
+      <div class="coming-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg></div>
+      <div class="coming-title">Coming soon</div>
+      <div class="coming-body">Notification preferences, display options, and data controls are coming.</div>
+    </div>
+  </div>
+
+</div>
+</div>
+
+<script>
+// ── LAUNCH DATE (app went live March 15 2025 EST) ──
+const LAUNCH = new Date(2025, 2, 15); // month is 0-indexed
+
+// ── FACTS DATABASE ──
+const FACTS = [
+  // MACHINES (cat: "machines")
+  {id:1,cat:"machines",label:"Machines",title:"How a car transmission works",body:"Your engine spins at a constant high speed — always. The transmission converts that spinning into the right amount of force for your situation. Low gears multiply force but limit speed. High gears do the opposite. It's a mechanical negotiation happening thousands of times per trip.",kicker:"An automatic transmission makes these decisions faster than any human could — switching gears in milliseconds based on engine load, speed, and throttle position."},
+  {id:2,cat:"machines",label:"Machines",title:"How a plane stays in the air",body:"Wings are shaped so the top surface is curved, the bottom flat. Air rushing over the curved top travels farther and moves faster — creating lower pressure above the wing. Higher pressure below pushes up. That's lift. The engines just keep the plane moving fast enough to sustain it.",kicker:"A loaded 747 generates roughly 600 tons of lift. The wings do the real work — engines just maintain speed."},
+  {id:3,cat:"machines",label:"Machines",title:"How a refrigerator works",body:"A fridge doesn't make cold — it moves heat out. A refrigerant fluid circulates through coils, evaporating inside the fridge (absorbing heat) and condensing outside (releasing it). It's a one-way heat pump, continuously extracting warmth from a sealed box.",kicker:"Touch the coils at the back of your fridge — they're warm. That's your food's heat being expelled into your kitchen."},
+  {id:4,cat:"machines",label:"Machines",title:"How an elevator knows where to stop",body:"Modern elevators use an encoder — a device counting rotations of the cable drum with extreme precision. The control system knows exactly how much cable movement equals one floor, so it calculates the stopping point mathematically, not by feel.",kicker:"Elevator doors won't open unless sensors confirm the car floor is level with the building floor to within millimeters — every single time."},
+  {id:5,cat:"machines",label:"Machines",title:"How a car engine works",body:"Gasoline doesn't burn so much as explode. A tiny amount gets sprayed into a cylinder with air, a spark plug ignites it, and the explosion pushes a piston down with enormous force. That downward motion is converted into rotation by the crankshaft, which turns your wheels.",kicker:"A car engine at highway speed fires individual cylinders hundreds of times per minute. Each explosion lasts a fraction of a millisecond."},
+  {id:6,cat:"machines",label:"Machines",title:"How brakes stop a car",body:"When you press the pedal, fluid pressure travels through brake lines to clamps called calipers that squeeze pads against spinning discs attached to your wheels. The friction converts the car's kinetic energy into heat. The harder you press, the faster you stop.",kicker:"After hard braking, brake discs can reach over 300°C — hot enough to glow faintly in the dark."},
+  {id:7,cat:"machines",label:"Machines",title:"How a lock and key work",body:"A pin tumbler lock has spring-loaded pin pairs inside a cylinder. Each pair blocks the cylinder from rotating. The right key pushes each pin pair to exactly the right height simultaneously — aligning the gaps so the cylinder can turn.",kicker:"A lock with 5 pins has over 150,000 possible combinations. Most door locks use 5 or 6 pins."},
+  {id:8,cat:"machines",label:"Machines",title:"How a jet engine works",body:"A jet engine sucks in enormous amounts of air, compresses it, mixes it with fuel, ignites it, and blasts the exhaust backward. Newton's third law does the rest — the backward blast pushes the plane forward.",kicker:"A large jet engine can swallow enough air per second to fill a squash court."},
+  {id:9,cat:"machines",label:"Machines",title:"How a touchscreen works",body:"Capacitive touchscreens have a grid of transparent electrodes beneath the glass. Your finger conducts electricity — when you touch it, you disturb the electrical field at that point. The processor triangulates the disturbance location in milliseconds.",kicker:"This is why touchscreens don't work with regular gloves — the material blocks the electrical connection. Touchscreen gloves have conductive fingertips."},
+  {id:10,cat:"machines",label:"Machines",title:"How a gyroscope keeps things stable",body:"A spinning gyroscope resists changes to its orientation — the faster it spins, the more it resists. This property, gyroscopic inertia, is why your phone knows which way is up, why ships stay level in rough seas, and why a spinning top doesn't fall over.",kicker:"The Hubble Space Telescope uses gyroscopes to hold its orientation steady enough to photograph objects billions of light-years away."},
+  {id:11,cat:"machines",label:"Machines",title:"How a speaker makes sound",body:"A speaker has a coil of wire inside a permanent magnet. When current flows through the coil, it becomes an electromagnet attracted to or repelled by the permanent magnet — pushing and pulling a cone back and forth rapidly, moving air and creating sound waves.",kicker:"Every speaker on earth works on this same principle, from the tiniest phone earpiece to stadium PA systems."},
+  {id:12,cat:"machines",label:"Machines",title:"How a camera focuses",body:"Modern cameras use contrast detection — the processor analyzes pixels and adjusts the lens until contrast is maximized at the target. Blurry edges have low contrast, sharp edges have high contrast. Some cameras do this thousands of times per second while tracking a moving subject.",kicker:"The human eye focuses using a flexible lens squeezed by tiny muscles — the same basic optical principle as a camera, evolved independently."},
+  {id:13,cat:"machines",label:"Machines",title:"How a hard drive stores data",body:"A hard drive has magnetic platters spinning at thousands of RPM. A read/write head floats nanometers above the surface and magnetizes tiny regions in binary patterns. Reading data means detecting the magnetic orientation of each region.",kicker:"The gap between a hard drive's read head and the platter is about 10 nanometers — roughly 1,000 times smaller than a human hair."},
+  {id:14,cat:"machines",label:"Machines",title:"How GPS knows where you are",body:"Your phone receives signals from multiple satellites. Each signal contains a precise timestamp. Because radio waves travel at a fixed speed, the phone calculates its distance from each satellite based on signal travel time. Four satellites pinpoint your location in 3D.",kicker:"GPS must account for Einstein's relativity — satellites experience time slightly differently due to speed and altitude. Without corrections, GPS would drift by miles per day."},
+  {id:15,cat:"machines",label:"Machines",title:"How a washing machine cleans clothes",body:"The drum tumbles clothes through soapy water. Detergent molecules have one end attracting water, the other attracting oil and grease. They latch onto dirt, surround it, and the tumbling action physically dislodges it. The spin cycle uses centrifugal force to fling water out.",kicker:"The high-speed spin cycle generates forces over 1,000 times gravity — enough to crush a paper cup placed inside."},
+  {id:16,cat:"machines",label:"Machines",title:"How Bluetooth works",body:"Bluetooth uses short-range radio waves at 2.4 GHz, jumping between 79 different frequency channels 1,600 times per second — a technique called frequency hopping — which avoids interference with Wi-Fi and other devices sharing the same band.",kicker:"Bluetooth was named after Harald Bluetooth, a 10th-century Viking king known for uniting Danish tribes — mirroring Bluetooth's goal of uniting communication protocols."},
+  {id:17,cat:"machines",label:"Machines",title:"How a quartz clock keeps time",body:"A quartz crystal vibrates at exactly 32,768 times per second when electricity passes through it. A circuit counts those vibrations, and after exactly 32,768 ticks, it advances the second hand by one. The crystal's vibration rate is extraordinarily consistent.",kicker:"Atomic clocks measure vibrations of cesium atoms and are so accurate they'd only gain or lose one second every 300 million years."},
+  {id:18,cat:"machines",label:"Machines",title:"How a microphone works",body:"A microphone is the reverse of a speaker. Sound waves hit a thin diaphragm, making it vibrate. That vibration moves a coil inside a magnetic field, generating a tiny electrical current whose pattern mirrors the sound wave — which is what gets recorded or transmitted.",kicker:"The microphone and speaker in your phone share the same fundamental physics — one converts sound to electricity, the other converts it back."},
+  {id:19,cat:"machines",label:"Machines",title:"How a submarine controls depth",body:"Submarines have ballast tanks that can be filled with water or blown out with compressed air. Flooding the tanks increases weight, causing the sub to sink. Blowing them out makes the sub lighter and it rises. Fine depth control uses small angled fins called hydroplanes.",kicker:"Nuclear submarines can stay submerged for months — the only limiting factor is food for the crew, not fuel or air."},
+  {id:20,cat:"machines",label:"Machines",title:"How noise-cancelling headphones work",body:"A microphone on the outside of the headphones samples ambient noise continuously. Electronics generate a sound wave that is the exact inverse — a mirror image — of the incoming noise. The two waves cancel each other out before reaching your ear.",kicker:"Noise cancellation works best on low-frequency steady sounds like engine hum. It struggles with sudden sharp sounds like voices, which change too fast to cancel accurately."},
+  {id:21,cat:"machines",label:"Machines",title:"How a laser works",body:"A laser excites atoms in a medium until electrons jump to a higher energy state. When they fall back down, they release photons. Those photons trigger other electrons to release photons in the same direction and phase. The result is an intense, coherent beam of light all travelling in perfect sync.",kicker:"The word LASER is an acronym: Light Amplification by Stimulated Emission of Radiation."},
+  {id:22,cat:"machines",label:"Machines",title:"How an MRI machine sees inside you",body:"MRI uses a powerful magnetic field to align hydrogen atoms in your body — hydrogen is everywhere in water and fat. Radio waves knock the atoms out of alignment; when they snap back, they emit signals. Different tissues snap back at different rates, creating contrast in the image.",kicker:"The magnetic field in a typical MRI is about 30,000 times stronger than Earth's magnetic field. The loud banging sound is the magnetic coils contracting and expanding rapidly."},
+  {id:23,cat:"machines",label:"Machines",title:"How solar panels generate electricity",body:"Solar cells are made of silicon, which has electrons that get knocked loose when photons hit them. Layers of silicon are doped with different materials to create an electric field — a one-way door for electrons. When photons knock electrons loose, the field pushes them in one direction, creating current.",kicker:"The efficiency of commercial solar panels is around 20–23%. The theoretical maximum for silicon is about 33% — a fundamental limit called the Shockley-Queisser limit."},
+  {id:24,cat:"machines",label:"Machines",title:"How a 3D printer works",body:"Most 3D printers melt a thin strand of plastic and deposit it in precise layers, each one fusing to the one below. The printer builds the object from the bottom up, one thin layer at a time, following a digital blueprint sliced into hundreds or thousands of cross-sections.",kicker:"The same basic principle — building layer by layer — is now used to 3D print in metal, concrete, food, and even living cells for medical research."},
+  {id:25,cat:"machines",label:"Machines",title:"How radar detects objects",body:"Radar emits a pulse of radio waves and listens for echoes. When the pulse hits an object, some energy reflects back. The time it takes to return reveals the object's distance. The angle of the antenna when the echo arrives reveals its direction. Doppler shifts in the frequency reveal speed.",kicker:"The word RADAR is also an acronym: Radio Detection And Ranging. It was developed secretly by multiple countries simultaneously in the 1930s."},
+  // NATURE (cat: "nature")
+  {id:26,cat:"nature",label:"Nature",title:"Why the sky is blue",body:"Sunlight contains all colors. When it enters the atmosphere, it collides with gas molecules. Blue light has a shorter wavelength and scatters much more easily than red or yellow. Wherever you look in the sky, scattered blue light is what reaches your eyes.",kicker:"At sunset, light travels through far more atmosphere to reach you. Most blue scatters away, leaving only the reds and oranges — which is why sunsets are warm-colored."},
+  {id:27,cat:"nature",label:"Nature",title:"How trees drop their leaves",body:"As days shorten in autumn, trees detect the reduced light — not the temperature. This triggers them to stop producing chlorophyll. Without it, the yellow and orange pigments always present become visible. The tree seals off each leaf stem and drops it to conserve water through winter.",kicker:"The vivid reds and purples in autumn are actually made fresh — they act as a sunscreen, protecting the tree's nutrient-recovery process in the last weeks."},
+  {id:28,cat:"nature",label:"Nature",title:"How lightning works",body:"Storm clouds build opposite charges — negative at the bottom, positive at the top. When the difference becomes extreme, electricity jumps to equalize it. An invisible leader extends downward from the cloud while a streamer rises from the ground. When they connect, the main bolt surges upward.",kicker:"The bright flash you see travels upward, not down. The return stroke moves at roughly one-third the speed of light."},
+  {id:29,cat:"nature",label:"Nature",title:"How birds navigate migration",body:"Birds use multiple systems simultaneously: the sun's position, star patterns at night, infrasound from the landscape, and Earth's magnetic field. Specialized cells in their eyes may detect magnetic field lines directly — a built-in compass humans don't have.",kicker:"Some migratory birds can detect polarized light, letting them navigate accurately even on completely overcast days."},
+  {id:30,cat:"nature",label:"Nature",title:"Why ice floats",body:"Almost every substance is denser as a solid than as a liquid — but water is the famous exception. When water freezes, its molecules form a hexagonal crystal lattice with lots of empty space. This open structure is less dense than liquid water, so ice floats.",kicker:"This quirk is why aquatic life survives winter. Ice floats on top and insulates the liquid water below, keeping fish and organisms alive."},
+  {id:31,cat:"nature",label:"Nature",title:"How earthquakes happen",body:"Earth's crust is broken into tectonic plates floating on molten rock, moving constantly but very slowly. Where plates meet, they grind, lock together, and build stress over decades. When stress finally exceeds the friction holding them, they lurch suddenly, releasing energy as seismic waves.",kicker:"The Pacific Plate moves about 5–10 cm per year — roughly the same rate your fingernails grow."},
+  {id:32,cat:"nature",label:"Nature",title:"How a volcano erupts",body:"Below a volcano sits a magma chamber under enormous pressure. When pressure builds beyond a threshold — from new magma rising or gas accumulating — the magma finds a path upward through cracks. Once it reaches the surface, it becomes lava.",kicker:"The eruption of Mount Tambora in 1815 was so massive it dropped global temperatures enough to cause widespread crop failures — 1816 became known as 'the Year Without a Summer.'"},
+  {id:33,cat:"nature",label:"Nature",title:"How rainbows form",body:"Sunlight enters a raindrop, bends as it crosses the air-water boundary, reflects off the back of the drop, and bends again as it exits. Different wavelengths bend at slightly different angles — red least, violet most — separating the colors into an arc.",kicker:"You can only see a rainbow when the sun is behind you and rain is ahead. Rainbows are actually full circles — the ground cuts off the bottom half."},
+  {id:34,cat:"nature",label:"Nature",title:"Why leaves are green",body:"Chlorophyll — the molecule plants use to capture sunlight — absorbs red and blue light efficiently but reflects green light back. That reflected green is what reaches your eyes. Leaves are the color of light that plants find least useful.",kicker:"Some plants have red or purple leaves because other pigments mask or replace chlorophyll at the surface — but most still have chlorophyll working underneath."},
+  {id:35,cat:"nature",label:"Nature",title:"How a spider's web is so strong",body:"Spider silk is made of protein chains that are both crystalline (rigid) and amorphous (stretchy). This gives silk tensile strength comparable to high-grade steel by weight, while absorbing energy by stretching rather than snapping. No synthetic fiber fully replicates this combination.",kicker:"Spider silk stretched to the thickness of a pencil would theoretically be strong enough to stop a Boeing 747 in flight."},
+  {id:36,cat:"nature",label:"Nature",title:"How a black hole forms",body:"When a massive star exhausts its fuel, the outward pressure counteracting gravity disappears. The star collapses inward under its own gravity in seconds. For stars above a certain mass, this collapse is so complete that the resulting gravity is effectively infinite — a black hole.",kicker:"At the event horizon of a black hole, time slows relative to an outside observer. An astronaut falling in would appear to freeze at the horizon from outside."},
+  {id:37,cat:"nature",label:"Nature",title:"How seasons work",body:"Seasons are caused by Earth's axial tilt, not distance from the sun. Earth is actually slightly closer to the sun in January. When your hemisphere tilts toward the sun, sunlight hits at a more direct angle and days are longer — that's summer.",kicker:"On the equinox — twice a year — day and night are nearly equal length everywhere on Earth simultaneously."},
+  {id:38,cat:"nature",label:"Nature",title:"How photosynthesis works",body:"Plants absorb sunlight using chlorophyll, take in carbon dioxide through tiny leaf pores, and draw water up from roots. In a chain of chemical reactions, sunlight splits water molecules and reassembles the atoms into glucose — plant food — releasing oxygen as a byproduct.",kicker:"Every breath of oxygen you take was produced by photosynthesis — either by plants on land or phytoplankton in the ocean."},
+  {id:39,cat:"nature",label:"Nature",title:"Why the ocean is salty",body:"Rain is slightly acidic and slowly dissolves minerals from rocks as it flows to the sea. Rivers carry these dissolved minerals — including sodium and chloride — to the ocean. Water evaporates but the minerals don't, so over billions of years salt concentration has built up.",kicker:"If all the ocean's salt were spread evenly on land, it would form a layer about 150 meters thick — as tall as a 50-story building."},
+  {id:40,cat:"nature",label:"Nature",title:"How a tornado forms",body:"Tornadoes begin in supercell thunderstorms with rotating air inside them. Warm humid air rises rapidly while cooler air descends. Wind shear — winds at different heights moving at different speeds — causes horizontal rotation. A strong updraft tilts this rotation vertical, tightening it into a tornado.",kicker:"Some tornadoes spin so fast that the pressure difference from one side to the other can cause buildings to explode outward."},
+  {id:41,cat:"nature",label:"Nature",title:"How tides work",body:"The moon's gravity pulls on Earth's oceans, creating a bulge of water on the side facing the moon. There's also a bulge on the opposite side — caused by inertia. As Earth rotates, coastlines pass through these bulges, giving most places two high tides and two low tides per day.",kicker:"The sun also affects tides. When sun and moon align, tides are extra dramatic — called spring tides, regardless of the season."},
+  {id:42,cat:"nature",label:"Nature",title:"How bees make honey",body:"Worker bees collect nectar and carry it in a special honey stomach. In the hive, other bees chew the nectar, passing it between them to break down complex sugars with enzymes. It's spread in honeycomb cells where evaporation reduces water content until it becomes honey.",kicker:"A single bee produces about 1/12 teaspoon of honey in its lifetime. The jar in your kitchen represents the lifetime work of thousands of bees."},
+  {id:43,cat:"nature",label:"Nature",title:"How coral reefs build themselves",body:"Coral isn't a plant or rock — it's tiny animals called polyps. Each polyp secretes a calcium carbonate skeleton around itself. When polyps die, their skeletons remain and new polyps grow on top. A reef is millions of generations of skeletons built over thousands of years.",kicker:"The Great Barrier Reef is visible from space and is the largest living structure ever built by organisms on Earth."},
+  {id:44,cat:"nature",label:"Nature",title:"How caves form",body:"Most caves form when slightly acidic groundwater slowly dissolves limestone over hundreds of thousands of years. Water seeps through cracks, enlarging them into passages. Stalactites and stalagmites form when dissolved minerals precipitate out of dripping water — a process taking thousands of years per centimeter.",kicker:"Cave ecosystems can be entirely isolated from surface life for millions of years — evolving unique species found nowhere else on Earth."},
+  {id:45,cat:"nature",label:"Nature",title:"Why some animals glow in the dark",body:"Bioluminescence is a chemical reaction — a molecule called luciferin reacts with oxygen, catalyzed by an enzyme called luciferase, releasing energy as light rather than heat. It evolved independently in dozens of species from fireflies to deep-sea fish.",kicker:"Over 75% of deep-sea creatures produce bioluminescence — in the permanent darkness of the deep ocean, light is the primary form of communication."},
+  {id:46,cat:"nature",label:"Nature",title:"How tree rings record history",body:"Trees grow a new ring each year — wide rings in good years with plenty of water and sun, narrow rings in drought years. Scientists can read centuries of climate history from a single tree cross-section, and by overlapping ring patterns from ancient trees they've built climate records going back over 10,000 years.",kicker:"This science is called dendrochronology. It's also used to accurately date wooden artifacts and buildings when no written records exist."},
+  {id:47,cat:"nature",label:"Nature",title:"How rivers carve canyons",body:"Rivers erode rock through abrasion — sediment carried in the water acts like sandpaper on the riverbed. Over millions of years, the river cuts progressively deeper. The Grand Canyon was carved by the Colorado River over approximately 5–6 million years, cutting through layers that are nearly 2 billion years old.",kicker:"The rate of erosion varies enormously. During flood events, rivers can cut more in a single day than they do in decades of normal flow."},
+  {id:48,cat:"nature",label:"Nature",title:"How volcanoes create new land",body:"When lava reaches the ocean and cools, it creates new rock. The Hawaiian Islands were entirely formed this way — a chain of shield volcanoes built up from the seafloor over millions of years as the Pacific Plate moved over a stationary hot spot in Earth's mantle.",kicker:"The Big Island of Hawaii is currently the tallest mountain on Earth when measured from its base on the ocean floor — taller than Everest by over a kilometer."},
+  {id:49,cat:"nature",label:"Nature",title:"How animals use camouflage",body:"Camouflage works through several mechanisms: color matching, pattern disruption that breaks up body outlines, countershading (darker on top, lighter below to cancel shadow depth cues), and in some animals like cuttlefish, active chromatophores that change color in real time.",kicker:"The cuttlefish has chromatophores — pigment-containing cells under muscular control — that allow it to change color and pattern across its entire body in under a second."},
+  {id:50,cat:"nature",label:"Nature",title:"Why deserts form",body:"Most deserts form because of rain shadows — mountain ranges block moist air, forcing it to rise and drop its moisture on the windward side. The leeward side gets little rain. Others form in subtropical zones where descending dry air creates persistent high pressure, suppressing precipitation.",kicker:"Antarctica is technically the world's largest desert — it receives less than 200mm of precipitation per year, meeting the scientific definition of desert, despite being covered in ice."},
+  // YOUR BODY (cat: "body")
+  {id:51,cat:"body",label:"Your body",title:"Why you get goosebumps",body:"Goosebumps are a reflex inherited from hairier ancestors. When cold or frightened, tiny muscles at the base of each hair contract, making the hair stand up. In animals with thick fur, this traps air for warmth or makes them look bigger to threats. We kept the reflex but lost the fur.",kicker:"Goosebumps are called arrector pili contractions — essentially a vestigial response, a feature we evolved beyond but didn't fully discard."},
+  {id:52,cat:"body",label:"Your body",title:"Why yawning is contagious",body:"Even reading about yawning can trigger one. The leading theory connects contagious yawning to empathy and social mirroring. People with stronger empathy catch yawns more readily. Chimps, dogs, and some birds also catch yawns from members of their own species.",kicker:"Contagious yawning typically doesn't develop in children until around age 4–5, roughly when theory-of-mind and empathy begin to emerge."},
+  {id:53,cat:"body",label:"Your body",title:"Why you can't tickle yourself",body:"When you move your hand toward your body, your brain's cerebellum predicts the sensation and dampens it before it arrives. Tickling works because of surprise — someone else's touch is unpredictable. Your brain can't pre-cancel what it can't anticipate.",kicker:"Brain scans confirm it: the somatosensory cortex simply doesn't respond to self-administered tickling the same way it does to external tickling."},
+  {id:54,cat:"body",label:"Your body",title:"Why your stomach growls",body:"Your digestive system is always moving — a process called peristalsis. Muscles contract rhythmically to push food and fluid through, mixing everything with digestive juices and air. When your stomach is empty, those same contractions move gas around, creating the growling sound.",kicker:"The medical term for stomach growling is borborygmus — one of the rare words that phonetically resembles what it describes."},
+  {id:55,cat:"body",label:"Your body",title:"How your eyes adjust in the dark",body:"Your eyes have two types of photoreceptors: cones (color, bright light) and rods (low light, black-and-white). In darkness, rods take over, but they need 20–30 minutes to fully activate as a chemical called rhodopsin regenerates.",kicker:"Rods are so sensitive that in complete darkness they can detect a single photon of light — your eye is an extraordinarily sensitive instrument."},
+  {id:56,cat:"body",label:"Your body",title:"Why you feel pain",body:"Pain is a protection signal, not damage itself. Specialized neurons called nociceptors detect actual or potential tissue damage and send electrical signals to the brain. The brain constructs the experience of pain as a warning to change behavior — move away, rest, protect the area.",kicker:"The brain can suppress pain signals when it decides you need to keep functioning — which is why soldiers sometimes don't feel serious wounds until the battle is over."},
+  {id:57,cat:"body",label:"Your body",title:"How memory works",body:"Memories are stored as patterns of connections between neurons. When you learn something, neurons fire together and strengthen their synaptic links. Recalling a memory reactivates that same pattern. Memory doesn't live in one place — it's distributed across networks.",kicker:"Each time you recall a memory, you slightly rewrite it. Memories are reconstructive, not like video playback — they're rebuilt fresh each time and can change with each retrieval."},
+  {id:58,cat:"body",label:"Your body",title:"Why you need sleep",body:"During sleep, your brain does critical maintenance: consolidating memories, clearing metabolic waste via the glymphatic system, regulating hormones, and repairing neural pathways. Sleep isn't passive downtime — it's active biological maintenance.",kicker:"A protein called beta-amyloid — associated with Alzheimer's disease — is flushed from the brain during deep sleep. Chronic sleep deprivation allows it to accumulate."},
+  {id:59,cat:"body",label:"Your body",title:"How your heart pumps blood",body:"Your heart has four chambers. The right side receives deoxygenated blood and pumps it to the lungs. Oxygenated blood returns to the left side, which pumps it out to the body with more force. Two pumps in one, working in perfect coordination.",kicker:"Your heart beats roughly 100,000 times a day, pumping about 7,000 liters of blood — without a single conscious effort from you."},
+  {id:60,cat:"body",label:"Your body",title:"Why skin wrinkles in water",body:"After prolonged water exposure, the nervous system signals blood vessels under fingertips to constrict, pulling the outer skin layer inward and creating wrinkles. Researchers think this evolved to improve grip on wet surfaces — like tire treads.",kicker:"People with certain nerve damage don't get water wrinkles. The response requires an intact autonomic nervous system, confirming it's an active controlled process, not passive water absorption."},
+  {id:61,cat:"body",label:"Your body",title:"How your sense of smell works",body:"Odor molecules bind to receptor proteins inside your nose. Humans have about 400 types of olfactory receptors, each tuned to slightly different molecule shapes. The combination of receptors triggered tells your brain what you're smelling — like a lock-and-key code for each scent.",kicker:"Smell is the only sense with a direct pathway to the hippocampus and amygdala — memory and emotion centers. This is why smells trigger memories so powerfully and instantly."},
+  {id:62,cat:"body",label:"Your body",title:"Why you hiccup",body:"Hiccups are caused by involuntary spasms of the diaphragm. The spasm causes a sharp intake of breath that is cut off when your vocal cords suddenly close, producing the 'hic' sound. Common triggers include eating too fast or swallowing air.",kicker:"The hiccup reflex may be an evolutionary remnant from gill-breathing ancestors. Tadpoles exhibit the same motor pattern when transitioning between gill and lung breathing."},
+  {id:63,cat:"body",label:"Your body",title:"How your body regulates temperature",body:"Your hypothalamus acts as a thermostat, comparing your core temperature to 37°C. Too hot: blood vessels dilate to radiate heat and sweat glands activate. Too cold: vessels constrict to retain heat, muscles shiver to generate it, and you seek warmth instinctively.",kicker:"Sweating is extraordinarily efficient — evaporation of just one liter removes roughly 600 kilocalories of heat from your body."},
+  {id:64,cat:"body",label:"Your body",title:"Why you dream",body:"The exact purpose of dreams remains debated, but leading theories suggest they help process emotional memories, rehearse responses to threats, and consolidate learning. During REM sleep, the brain is nearly as active as when awake, but the body is temporarily paralyzed.",kicker:"You have 4–6 dream cycles per night. Most people forget nearly all of them within minutes of waking — the brain actively suppresses dream memory during the transition to consciousness."},
+  {id:65,cat:"body",label:"Your body",title:"How your immune system works",body:"Every cell in your body displays proteins on its surface like ID badges — markers saying 'I belong here.' Immune cells constantly check these markers. When a cell has foreign markers, immune cells flag it for destruction. It's an ongoing identity verification system.",kicker:"Autoimmune diseases occur when this system misfires and attacks cells with valid ID badges — treating the body's own tissue as a foreign invader."},
+  {id:66,cat:"body",label:"Your body",title:"Why exercise makes you feel good",body:"Physical exertion triggers the release of endorphins, dopamine, serotonin, and endocannabinoids — a cocktail of feel-good chemicals. It also reduces cortisol and increases BDNF, a protein that literally grows new brain cells in the hippocampus.",kicker:"The 'runner's high' is now thought to be caused primarily by endocannabinoids — the same system cannabis activates — rather than endorphins as previously believed."},
+  {id:67,cat:"body",label:"Your body",title:"How your lungs work",body:"When you inhale, your diaphragm contracts and flattens, increasing the volume of your chest cavity. This drops the pressure inside, and air rushes in to equalize. When you exhale, your diaphragm relaxes, chest volume decreases, pressure rises, and air is pushed out. You breathe roughly 20,000 times per day without thinking.",kicker:"Your lungs have a total surface area of about 70 square meters — roughly the size of a singles tennis court — folded into your chest."},
+  {id:68,cat:"body",label:"Your body",title:"Why your hair turns grey",body:"Hair gets its color from melanin, produced by cells called melanocytes at the base of each hair follicle. As we age, these cells gradually die off or stop producing melanin. New hairs grow without pigment — transparent, appearing white or grey against surrounding hair.",kicker:"Grey hair isn't actually grey — it's transparent. The grey appearance comes from the mix of pigmented and unpigmented hairs viewed together."},
+  {id:69,cat:"body",label:"Your body",title:"How your kidneys filter blood",body:"Your kidneys contain about a million tiny filtering units called nephrons. Blood passes through a knot of capillaries where pressure forces fluid, waste, and nutrients into a tube. As the fluid travels through the tube, your body reabsorbs everything it wants to keep. What's left becomes urine.",kicker:"Your kidneys filter your entire blood supply about 40 times per day — processing roughly 180 liters of fluid to produce about 1–2 liters of urine."},
+  {id:70,cat:"body",label:"Your body",title:"Why we get hungry",body:"The stomach produces a hormone called ghrelin when it's empty. Ghrelin travels through the bloodstream to the hypothalamus, which triggers the sensation of hunger. After eating, fat cells release leptin — the 'I'm full' hormone — which suppresses appetite. It's a hormonal conversation between your gut and your brain.",kicker:"Sleep deprivation disrupts both hormones — ghrelin goes up, leptin goes down — which is why poor sleep is strongly associated with overeating and weight gain."},
+  {id:71,cat:"body",label:"Your body",title:"How your body heals a cut",body:"Within seconds of a cut, platelets rush to the site and clump together to form a plug. Clotting proteins weave a fibrin mesh that hardens into a scab. Under the scab, white blood cells fight bacteria while fibroblast cells produce collagen to rebuild tissue. The scab falls off when new skin underneath is ready.",kicker:"The slight itch you feel as a wound heals is caused by new nerve endings growing into the repaired tissue — a sign the healing is going well."},
+  {id:72,cat:"body",label:"Your body",title:"Why we forget things",body:"Forgetting isn't a failure of memory — it's an active, useful process. Your brain constantly determines which memories to consolidate and which to let fade. Memories that aren't accessed or emotionally significant are deprioritized. Forgetting reduces mental clutter and allows you to generalize from experience.",kicker:"You can't remember being a baby not because those memories were never formed, but because the hippocampus — the brain's memory consolidator — isn't fully developed until around age 3."},
+  {id:73,cat:"body",label:"Your body",title:"How your liver works",body:"The liver performs over 500 distinct functions. It filters toxins from the blood, produces bile for fat digestion, converts glucose to glycogen for storage, synthesizes proteins for blood clotting, and metabolizes drugs and alcohol. It's the body's primary chemical processing plant.",kicker:"The liver is the only organ that can regenerate. You can remove up to 70% of a healthy liver and it will grow back to full size within a few months."},
+  {id:74,cat:"body",label:"Your body",title:"Why your heart rate goes up when scared",body:"Fear triggers the amygdala to signal the adrenal glands to release adrenaline. Adrenaline increases heart rate, dilates airways, redirects blood flow to muscles, and sharpens focus — preparing your body for fight or flight. This happens in milliseconds, before your conscious mind has processed what scared you.",kicker:"The amygdala processes fear so fast that you physically react to a snake in your path before you consciously see it — a survival shortcut that predates rational thought."},
+  {id:75,cat:"body",label:"Your body",title:"How taste works",body:"Your tongue has about 10,000 taste buds, each containing receptor cells tuned to five basic tastes: sweet, salty, sour, bitter, and umami. But most of what we call 'taste' is actually smell — the aroma of food travels up through the back of your throat to smell receptors. That's why food tastes bland when your nose is blocked.",kicker:"The myth that different areas of the tongue taste different things is completely false — all taste buds across the tongue can detect all five basic tastes."},
+  // EVERYDAY LIFE (cat: "everyday") — includes food & drink
+  {id:76,cat:"everyday",label:"Everyday life",title:"How a microwave heats food",body:"Microwaves emit radio waves at 2.45 GHz, which cause water molecules inside food to vibrate rapidly. That vibration generates heat through friction — from the inside out. This is why a microwave can heat the inside of a potato while the plate stays cold.",kicker:"If you microwave something with no water molecules — like a dry ceramic bowl — it won't heat up at all. All the heating comes from agitating water."},
+  {id:77,cat:"everyday",label:"Everyday life",title:"How Wi-Fi passes through walls",body:"Wi-Fi is radio waves — electromagnetic energy that passes through most non-metallic materials by causing electrons in the wall material to oscillate slightly, re-emitting the wave on the other side but weakened. Denser materials absorb more energy.",kicker:"Metal reflects Wi-Fi completely. Your microwave oven is essentially a Faraday cage — metal walls that keep microwaves in. This is why putting your phone in a microwave (switched off) blocks all signals."},
+  {id:78,cat:"everyday",label:"Everyday life",title:"Why onions make you cry",body:"Cutting an onion ruptures cells that release sulfenic acids. These react with other compounds to form a gas that rises and reacts with moisture in your eyes to form a mild sulfuric acid. Your eyes produce tears to dilute and wash it away.",kicker:"Chilling onions before cutting slows the chemical reaction. Cutting near a running fan redirects the gas before it reaches your eyes."},
+  {id:79,cat:"everyday",label:"Everyday life",title:"How glass is made",body:"Glass is made by heating silica sand to about 1,700°C until it melts. As it cools, the molecules don't have time to arrange into a crystalline structure — they freeze in a disordered liquid-like state. Technically, glass is an amorphous solid, somewhere between a solid and a very viscous liquid.",kicker:"The old claim that old windows are thicker at the bottom because glass 'flows' over centuries is false — it was just uneven manufacturing. Medieval glass hasn't measurably flowed in recorded history."},
+  {id:80,cat:"everyday",label:"Everyday life",title:"How a zipper works",body:"A zipper has two rows of interlocking teeth and a slider. The slider has a Y-shaped channel inside. Pulled up, it forces teeth together so they interlock. Pulled down, a wedge forces the rows apart. It's a mechanical interlock operating in both directions.",kicker:"The zipper took nearly 50 years to gain wide adoption after its invention. Button manufacturers actively lobbied against it, and fashion resistance delayed adoption from the 1890s to the 1930s."},
+  {id:81,cat:"everyday",label:"Everyday life",title:"How concrete gets hard",body:"Concrete doesn't dry — it cures. Adding water to cement powder triggers hydration: compounds in cement react with water to form new crystalline structures that interlock and grow stronger over time. The process continues for weeks, even years.",kicker:"Concrete gets stronger when kept wet during curing. This is why freshly poured concrete is sometimes covered with wet burlap — drying out too fast actually weakens it."},
+  {id:82,cat:"everyday",label:"Everyday life",title:"How a battery stores energy",body:"A battery stores chemical energy and converts it to electrical energy on demand. Two different electrode materials sit in an electrolyte solution. A chemical reaction at one electrode releases electrons, which travel through the circuit as electricity and are absorbed at the other electrode.",kicker:"The first battery was invented in 1800 by Alessandro Volta — stacked zinc and copper discs separated by brine-soaked cloth. The basic principle hasn't changed."},
+  {id:83,cat:"everyday",label:"Everyday life",title:"How soap cleans things",body:"Soap molecules have a split personality: one end attracted to water, the other to oil and grease. When you wash with soap, the oil-loving ends latch onto dirt and grease, surrounding each particle in a cluster called a micelle. The water-loving outer surface lets water rinse the whole thing away.",kicker:"Antibacterial soap doesn't work better than regular soap for everyday cleaning. The mechanical action of rubbing and rinsing is what removes most bacteria, not the chemistry."},
+  {id:84,cat:"everyday",label:"Everyday life",title:"Why bread rises",body:"Yeast are single-celled fungi that eat sugars in flour and produce carbon dioxide and alcohol as waste. The CO2 gets trapped in the gluten network of the dough, forming bubbles that expand with heat. The alcohol evaporates, and the bubbles set — creating the airy crumb structure.",kicker:"Sourdough uses wild yeast and bacteria from the environment. The bacteria also produce lactic and acetic acids, giving sourdough its characteristic tang."},
+  {id:85,cat:"everyday",label:"Everyday life",title:"How coffee wakes you up",body:"Your brain produces adenosine throughout the day, which binds to receptors and makes you feel tired. Caffeine has a similar shape and competitively blocks those receptors — it doesn't create energy, it simply prevents the tired signal from getting through.",kicker:"When caffeine wears off, the adenosine that was blocked floods in all at once — which is why the post-caffeine crash can feel worse than if you'd never had coffee at all."},
+  {id:86,cat:"everyday",label:"Everyday life",title:"Why spicy food feels hot",body:"The capsaicin molecule in chili peppers binds to a receptor called TRPV1 — the exact same receptor that detects actual heat above 43°C. Your brain receives identical signals whether you've touched something hot or eaten a chili. The burning sensation is neurologically real even though there's no actual heat damage.",kicker:"Milk works better than water for cooling capsaicin heat because capsaicin is fat-soluble. The casein protein in milk physically binds to and removes capsaicin molecules from receptors."},
+  {id:87,cat:"everyday",label:"Everyday life",title:"How chocolate is made",body:"Cacao pods contain bitter seeds surrounded by sweet pulp. After harvesting, seeds are fermented, dried, roasted, and ground. Grinding releases cocoa butter, creating a paste called chocolate liquor. Adding sugar and milk powder, then conching — stirring for hours — creates the final smooth texture.",kicker:"The conching process was discovered accidentally in 1879 when Rodolphe Lindt left his chocolate machine running overnight and found the extended mixing created an unprecedentedly smooth texture."},
+  {id:88,cat:"everyday",label:"Everyday life",title:"Why salt enhances flavor",body:"Salt doesn't just add its own taste — it actively suppresses bitterness receptors, making other flavors more prominent. It also enhances volatility of aromatic compounds, releasing more molecules that reach your nose. And it draws moisture out of food through osmosis, concentrating flavors.",kicker:"A pinch of salt in coffee reduces bitterness dramatically — at such low concentrations you can't taste the salt itself, only the reduced bitterness."},
+  {id:89,cat:"everyday",label:"Everyday life",title:"How fermentation works",body:"Fermentation is anaerobic metabolism — living organisms extracting energy from sugars without oxygen. Yeast ferments sugars into alcohol and CO2. Bacteria ferment sugars into lactic acid. The byproducts preserve food and create complex flavors that don't exist in the raw ingredients.",kicker:"Humans have been fermenting food for at least 13,000 years. Before refrigeration, fermentation was one of the most important food preservation technologies ever developed."},
+  {id:90,cat:"everyday",label:"Everyday life",title:"How honey lasts forever",body:"Honey's extraordinary shelf life comes from its extremely low water content, high sugar concentration that draws water out of bacteria by osmosis, slight acidity, and hydrogen peroxide produced by an enzyme bees add during processing. These factors combine to make it nearly uninhabitable for microorganisms.",kicker:"Edible honey has been found in Egyptian tombs over 3,000 years old. When archaeologists opened sealed jars, the honey was still perfectly preserved."},
+  {id:91,cat:"everyday",label:"Everyday life",title:"How a smoke detector works",body:"Most household smoke detectors use ionization detection. A tiny amount of Americium-241 ionizes air between two charged plates, allowing current to flow. Smoke particles disrupt this ionization, reducing current — the detector senses the change and triggers the alarm.",kicker:"The radioactive material in smoke detectors emits alpha particles, which are stopped by the casing and can't penetrate skin. In normal use they're completely safe."},
+  {id:92,cat:"everyday",label:"Everyday life",title:"How a thermostat works",body:"A traditional thermostat uses a bimetallic strip — two metals bonded together that expand at different rates when heated. As temperature rises, the strip bends until it makes or breaks an electrical contact, switching your heating or cooling on or off.",kicker:"Smart thermostats learn your schedule and adjust automatically, but the fundamental temperature sensing still often uses the same bimetallic principle invented over a century ago."},
+  {id:93,cat:"everyday",label:"Everyday life",title:"Why paper cuts hurt so much",body:"Fingertips have an extremely high density of pain receptors because fine motor control requires detailed feedback. Paper's edge is surprisingly jagged at the microscopic level, creating a ragged wound across many receptors at once. The cut is also shallow — too shallow to trigger significant bleeding that would dilute pain signals.",kicker:"Blood contains proteins that help numb wounds. A dry paper cut has no such buffer — which is part of why they sting so persistently."},
+  {id:94,cat:"everyday",label:"Everyday life",title:"How traffic lights are timed",body:"Modern traffic lights use sensors embedded in the road or cameras to detect vehicles. A controller measures queue length and adjusts timing dynamically. Connected systems coordinate multiple intersections to create green waves for smooth traffic flow.",kicker:"The first traffic light was hand-operated by a police officer in London in 1868. It exploded after a gas leak less than two months after installation."},
+  {id:95,cat:"everyday",label:"Everyday life",title:"How tea is made",body:"All true teas come from the same plant: Camellia sinensis. The difference is processing. Green tea is quickly steamed or pan-fired to stop oxidation. Black tea is fully oxidized before drying. Oolong is partially oxidized — somewhere in between. Processing time creates all the flavor difference.",kicker:"Herbal teas — chamomile, mint, rooibos — aren't technically tea at all. They're tisanes: infusions of herbs, flowers, or roots. True tea comes only from Camellia sinensis."},
+  {id:96,cat:"everyday",label:"Everyday life",title:"Why avocado turns brown",body:"Avocado flesh contains enzymes called polyphenol oxidases that react with oxygen to produce brown-colored compounds — enzymatic browning. It's a defense mechanism the fruit evolved to deter animals from eating it after damage. The same reaction happens in cut apples.",kicker:"Lemon juice prevents browning not by removing oxygen, but because citric acid lowers pH, which slows the enzyme's activity dramatically."},
+  {id:97,cat:"everyday",label:"Everyday life",title:"How carbonated drinks fizz",body:"CO2 is dissolved into drinks under pressure. When you open a bottle, pressure drops and the liquid can no longer hold as much dissolved gas. CO2 comes out of solution as bubbles, preferentially at nucleation points — microscopic scratches or imperfections on the container surface.",kicker:"A can of soda contains roughly 2.5 volumes of CO2 — meaning if all the gas were released at once, it would occupy 2.5 times the volume of the liquid."},
+  {id:98,cat:"everyday",label:"Everyday life",title:"How eggs cook",body:"Raw egg proteins are long, loosely coiled molecules floating in water. Heat causes the proteins to denature — they unfold and bond to each other in a new structure, trapping water between them. Cook too hot and the proteins tighten further, squeezing out water and turning rubbery.",kicker:"The perfect soft-boiled egg requires around 63°C — a fully set white and custardy yolk. Some restaurants use sous vide water baths set to single-degree precision."},
+  {id:99,cat:"everyday",label:"Everyday life",title:"How stale bread goes hard",body:"Bread goes hard due to starch retrogradation — water migrates out of starch molecules over time, making them rigid. Stale cake goes soft instead because sugar is hygroscopic — it attracts and holds water from the air. Sugar and starch behave opposite ways as they age.",kicker:"Slightly stale bread can be refreshed in an oven because heat breaks up the retrograded starch crystals, redistributing moisture — temporarily restoring texture."},
+  {id:100,cat:"everyday",label:"Everyday life",title:"Why wine varies by region",body:"Grapes from the same variety taste radically different depending on soil, climate, sun exposure, and elevation — collectively called terroir. Cool climates produce higher acidity and less sugar. Warmer climates produce riper, higher-alcohol wines. Soil drainage affects vine stress, which concentrates flavors.",kicker:"The same Pinot Noir grape produces completely different wine in Burgundy, Oregon, and New Zealand — same grape, radically different profiles based entirely on where it was grown."},
+  // HOW IT'S BUILT (cat: "built")
+  {id:101,cat:"built",label:"How it's built",title:"How a bridge holds up",body:"Most bridges distribute the weight of traffic into compression forces that travel down to the foundations. In a suspension bridge, weight transfers to cables hanging in a catenary curve between towers. The cables pull the towers inward, while the deck holds them apart — a system in perfect tension.",kicker:"The Golden Gate Bridge's main cables contain 80,000 miles of steel wire — enough to circle the Earth more than three times."},
+  {id:102,cat:"built",label:"How it's built",title:"How plumbing delivers water",body:"Municipal water is stored in elevated tanks or pressurized by pumping stations. Gravity or pump pressure pushes water through mains into buildings, where a pressure-reducing valve manages it before it branches to fixtures. Pressure is what allows water to travel upward and flow on demand.",kicker:"Most home water pressure is 40–80 PSI. Too high and pipes eventually fail; too low and showers trickle. Pressure-reducing valves at your meter keep it in range."},
+  {id:103,cat:"built",label:"How it's built",title:"How skyscrapers handle wind",body:"Tall buildings flex in the wind — they have to, or they'd crack. Engineers design controlled flexibility into steel frames. Dampers — some as large as a room, filled with hundreds of tons of concrete or water — shift opposite to the building's sway, canceling it out. Some skyscrapers sway several feet in high winds.",kicker:"Taipei 101 has a 660-ton steel pendulum sphere hanging inside it. When the building sways, the ball swings the opposite way, reducing oscillation by up to 40%."},
+  {id:104,cat:"built",label:"How it's built",title:"How sewage is treated",body:"Wastewater treatment has three stages. Primary: physical settling — solids sink or float and are removed. Secondary: biological — bacteria consume dissolved organic matter. Tertiary: chemical treatment and filtration to remove remaining contaminants. The cleaned water is discharged to rivers or sea.",kicker:"The solid waste removed — sewage sludge — is processed and often used as agricultural fertilizer, returning nutrients to the soil in a closed loop."},
+  {id:105,cat:"built",label:"How it's built",title:"How electricity reaches your home",body:"Power plants generate electricity at high voltage — hundreds of thousands of volts — which is efficient for long-distance transmission. Substations step voltage down progressively: first for local distribution, then again to the 120 or 240 volts that comes out of your wall.",kicker:"High voltage is used for transmission not to carry more power, but because it reduces energy lost as heat in the wires — a fundamental law of physics that makes the entire grid far more efficient."},
+  {id:106,cat:"built",label:"How it's built",title:"How a tunnel is bored",body:"Modern tunnels use a Tunnel Boring Machine — a massive rotating disc studded with cutting tools. It bores through rock or soil while simultaneously installing concrete ring segments behind it to line the tunnel. The machine inches forward as each ring is placed.",kicker:"The TBMs used for London's Elizabeth line were 148 meters long and bored through varied geology — clay, sand, and gravel — automatically adjusting technique for each material."},
+  {id:107,cat:"built",label:"How it's built",title:"How insulation keeps homes warm",body:"Heat moves by conduction (through materials), convection (through air movement), and radiation. Insulation works by trapping still air — a very poor conductor. Fiberglass, foam, and wool all work by maximizing trapped air volume. The material just holds the air pockets in place.",kicker:"A thin air gap in a double-glazed window provides more thermal resistance than several inches of solid glass. The trapped air — not the glass — does the insulating."},
+  {id:108,cat:"built",label:"How it's built",title:"How a dam generates electricity",body:"Water stored behind a dam has potential energy due to its height. When released through penstocks, it falls and accelerates, converting potential energy to kinetic energy. High-speed water spins a turbine connected to a generator. No fuel is burned — gravity does the work.",kicker:"The Three Gorges Dam in China generates as much electricity annually as approximately 20 large coal-fired power plants — all from water falling downhill."},
+  {id:109,cat:"built",label:"How it's built",title:"How a building's foundation works",body:"All buildings transmit their weight into the ground, but soil compresses under load. Foundations spread weight over a large area to avoid excessive compression. In soft ground, piles are driven deep until they reach bedrock or dense enough soil. The foundation distributes weight without differential settling.",kicker:"The Leaning Tower of Pisa leans because its foundation was built on soft unstable soil. Modern engineers have partially corrected the lean by carefully removing soil from one side."},
+  {id:110,cat:"built",label:"How it's built",title:"How air conditioning works",body:"An air conditioner moves heat — it doesn't create cold. A refrigerant absorbs heat from indoor air as it evaporates inside, is compressed and pumped outside, where it releases that heat as it condenses. The cycle repeats continuously, pumping heat from indoors to outdoors.",kicker:"Air conditioning has fundamentally shaped human civilization — enabling cities in hot climates, transforming factory productivity, and making modern data centers possible."},
+  {id:111,cat:"built",label:"How it's built",title:"How roads are built to last",body:"Modern roads are layered systems. A compacted subbase of crushed stone provides drainage and load distribution. A base course of coarser asphalt sits on top. The smooth surface layer provides the riding surface. Each layer flexes slightly under load to prevent cracking.",kicker:"Road asphalt is one of the most recycled materials in the world. Around 80% of reclaimed asphalt is reused in new road construction — a remarkably circular material."},
+  {id:112,cat:"built",label:"How it's built",title:"How a water tower works",body:"Water towers store treated water at height, so gravity provides the pressure needed to push water through distribution pipes. Pumps fill the tower during off-peak hours when electricity is cheaper. During peak demand, stored water flows under gravity pressure alone.",kicker:"Water towers are essentially giant pressure batteries — they store potential energy as height and release it on demand, smoothing pressure fluctuations across the entire distribution grid."},
+  {id:113,cat:"built",label:"How it's built",title:"How concrete bridges are prestressed",body:"Prestressed concrete has steel cables or rods tensioned inside the concrete before it bears any load. This puts the concrete in a state of compression — and concrete handles compression extremely well but fails under tension. When a load is applied, it first has to overcome the prestress before any tension develops.",kicker:"Prestressed concrete allowed bridges and buildings to span much greater distances with less material than conventional reinforced concrete — one of the key structural innovations of the 20th century."},
+  {id:114,cat:"built",label:"How it's built",title:"How glass skyscrapers are sealed",body:"The glass curtain walls of modern skyscrapers aren't structural — the steel frame carries the load. The glass panels are held in aluminum frames and sealed with silicone sealants that remain flexible through decades of thermal expansion and contraction as the building heats and cools each day.",kicker:"A typical glass skyscraper expands and contracts by several centimeters every day as it heats in sunlight and cools at night. Every joint and seal must accommodate this movement indefinitely."},
+  {id:115,cat:"built",label:"How it's built",title:"How elevator counterweights work",body:"Elevator cabs are connected by cable to a counterweight typically equaling the cab plus 40–50% of its maximum load. The motor only needs to overcome the difference in weight between cab and counterweight, making the system far more energy efficient than lifting the full load.",kicker:"A modern gearless traction elevator can move at over 60 km/h — faster than most city speed limits — and stop within millimeters of the target floor."},
+  {id:116,cat:"built",label:"How it's built",title:"How ancient aqueducts worked",body:"Roman aqueducts used gravity alone — engineers calculated a precise, consistent downhill gradient (often as little as 1 in 4,800) across hundreds of kilometers of terrain. Where valleys appeared, they built arched bridges. Where hills blocked the path, they cut tunnels or used inverted siphons.",kicker:"The longest Roman aqueduct, the Aqua Claudia, ran 69 km to supply Rome — with a total drop of only about 275 meters across its entire length, entirely by gravity."},
+  {id:117,cat:"built",label:"How it's built",title:"How buildings are demolished with explosives",body:"Controlled demolition doesn't explode a building outward — it removes structural support in a carefully sequenced order so the building falls into its own footprint. Explosive charges sever key columns at the base and lower floors in milliseconds, and gravity does the rest.",kicker:"A skilled demolition engineer spends months analyzing a building's structure before placing charges. The actual detonation takes less than 15 seconds. The planning takes far longer than the construction."},
+  {id:118,cat:"built",label:"How it's built",title:"How steel is made",body:"Steel is iron with most of the carbon removed and a precise small amount added back. Iron ore is smelted in a blast furnace with coke and limestone to produce pig iron — high carbon, brittle. The pig iron is then converted in a basic oxygen furnace where pure oxygen blows through it, burning off excess carbon.",kicker:"Steel is the most recycled material on Earth by volume — about 80% of all steel ever made is still in use today in some form."},
+  {id:119,cat:"built",label:"How it's built",title:"How architects design for earthquakes",body:"Earthquake-resistant buildings are designed to flex rather than crack — a concept called ductility. Steel frames and reinforced concrete allow structures to absorb and dissipate seismic energy. Base isolators — essentially giant rubber and steel shock absorbers — sit between the foundation and the building, letting the ground move while the building stays relatively still.",kicker:"Japan's strict seismic codes, developed after the 1923 Great Kanto Earthquake, mean modern Japanese buildings routinely survive earthquakes that would destroy structures built to older standards."},
+  {id:120,cat:"built",label:"How it's built",title:"How the Channel Tunnel was built",body:"The Channel Tunnel was bored from both ends simultaneously — from England and France — using massive TBMs that had to meet in the middle of the English Channel with extreme precision. Laser guidance systems kept each machine on course through 37.9 km of chalk marl under the sea.",kicker:"When the English and French boring machines met in December 1990, they were off-center by only 358 millimeters horizontally and 58 millimeters vertically — across 37.9 km of underground tunneling."},
+];
+
+// ── STATE ──
+const JOIN_DATE_KEY = 'uth_join_date';
+const READ_KEY = 'uth_read';
+const BANNER_KEY = 'uth_banner';
+const MAX_DAY_KEY = 'uth_max_day';
+const STREAK_KEY = 'uth_streak';
+const LAST_OPEN_KEY = 'uth_last_open';
+
+const CATEGORIES = ['machines','nature','body','everyday','built'];
+const CAT_LABELS = {machines:'Machines',nature:'Nature',body:'Your body',everyday:'Everyday life',built:'How it\'s built'};
+
+// ── EST DATE HELPERS ──
+function getESTDateString(date) {
+  const d = date || new Date();
+  const est = new Date(d.toLocaleString('en-US', {timeZone:'America/New_York'}));
+  return est.getFullYear() + '-' + String(est.getMonth()+1).padStart(2,'0') + '-' + String(est.getDate()).padStart(2,'0');
+}
+
+function parseDate(str) {
+  const [y,m,d] = str.split('-').map(Number);
+  return new Date(y, m-1, d);
+}
+
+function daysBetween(a, b) {
+  return Math.round((parseDate(b) - parseDate(a)) / (1000*60*60*24));
+}
+
+function getJoinDate() {
+  let d = localStorage.getItem(JOIN_DATE_KEY);
+  if (!d) { d = getESTDateString(); localStorage.setItem(JOIN_DATE_KEY, d); }
+  return d;
+}
+
+function getDayNumber() {
+  const joinStr = getJoinDate();
+  const nowStr = getESTDateString();
+  const diff = daysBetween(joinStr, nowStr);
+  const calculated = diff + 1;
+  const saved = parseInt(localStorage.getItem(MAX_DAY_KEY) || '1', 10);
+  const dayNum = Math.max(calculated, saved);
+  localStorage.setItem(MAX_DAY_KEY, dayNum);
+  return dayNum;
+}
+
+// ── DAILY CHALLENGE ──
+// Uses days since app launch date (March 15 2025) to pick a global fact
+// Ensures the challenge fact is never in the user's unlocked pool that day
+function getLaunchDayNumber() {
+  const launchStr = '2025-03-15';
+  const nowStr = getESTDateString();
+  return Math.max(0, daysBetween(launchStr, nowStr));
+}
+
+function getDailyChallengeFact() {
+  const unlockedIds = getUnlockedIds();
+  // Build pool of facts NOT in today's unlocked set
+  const pool = FACTS.filter(f => !unlockedIds.has(f.id));
+  if (pool.length === 0) return FACTS[0]; // fallback
+  const idx = getLaunchDayNumber() % pool.length;
+  return pool[idx];
+}
+
+// ── UNLOCKED FACTS ──
+function getUnlockedIds() {
+  const dayNum = getDayNumber();
+  const unlocked = new Set();
+  CATEGORIES.forEach(cat => {
+    const catFacts = FACTS.filter(f => f.cat === cat);
+    catFacts.slice(0, Math.min(dayNum, catFacts.length)).forEach(f => unlocked.add(f.id));
+  });
+  return unlocked;
+}
+
+function getUnlockedFacts(cat) {
+  const unlocked = getUnlockedIds();
+  return FACTS.filter(f => unlocked.has(f.id) && (cat === 'all' || f.cat === cat));
+}
+
+// ── READ TRACKING ──
+function getReadIds() {
+  try { return new Set(JSON.parse(localStorage.getItem(READ_KEY) || '[]')); } catch(e) { return new Set(); }
+}
+
+function markRead(id) {
+  const ids = getReadIds();
+  ids.add(id);
+  localStorage.setItem(READ_KEY, JSON.stringify([...ids]));
+  updateStreakCount();
+}
+
+// ── STREAK ──
+function updateStreakCount() {
+  const today = getESTDateString();
+  const lastOpen = localStorage.getItem(LAST_OPEN_KEY);
+  let streak = parseInt(localStorage.getItem(STREAK_KEY) || '0', 10);
+  if (!lastOpen) {
+    streak = 1;
+  } else if (lastOpen === today) {
+    // same day, no change
+  } else if (daysBetween(lastOpen, today) === 1) {
+    streak += 1;
+  } else {
+    streak = 1; // broke streak
+  }
+  localStorage.setItem(STREAK_KEY, streak);
+  localStorage.setItem(LAST_OPEN_KEY, today);
+  return streak;
+}
+
+function getStreak() {
+  return parseInt(localStorage.getItem(STREAK_KEY) || '1', 10);
+}
+
+// ── PANEL ──
+let currentPage = 'page-menu';
+function openPanel() {
+  document.getElementById('panel').classList.add('open');
+  document.getElementById('overlay').classList.add('open');
+}
+function closePanel() {
+  document.getElementById('panel').classList.remove('open');
+  document.getElementById('overlay').classList.remove('open');
+  setTimeout(() => showPage('page-menu'), 300);
+}
+function showPage(id) {
+  document.querySelectorAll('.panel-page').forEach(p => p.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  currentPage = id;
+}
+
+// ── MAIN SCREEN ──
+let shownIds = new Set();
+let currentFactId = null;
+
+function init() {
+  updateStreakCount();
+
+  // Install banner
+  if (/iphone|ipad|ipod/i.test(navigator.userAgent) && !window.navigator.standalone && !localStorage.getItem(BANNER_KEY)) {
+    document.getElementById('install-banner').classList.add('show');
+  }
+
+  // Daily challenge
+  const challenge = getDailyChallengeFact();
+  const now = new Date();
+  const estNow = new Date(now.toLocaleString('en-US', {timeZone:'America/New_York'}));
+  const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  document.getElementById('challenge-date').textContent = months[estNow.getMonth()] + ' ' + estNow.getDate();
+  document.getElementById('challenge-title').textContent = challenge.title;
+
+  // Personal facts — one per category
+  buildPersonalFacts();
+
+  // Streak counter
+  document.getElementById('streak-num').textContent = getReadIds().size;
+
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+
+function buildPersonalFacts() {
+  const container = document.getElementById('facts-container');
+  const readIds = getReadIds();
+  const dayNum = getDayNumber();
+  container.innerHTML = '';
+
+  CATEGORIES.forEach((cat, i) => {
+    const catFacts = FACTS.filter(f => f.cat === cat);
+    if (catFacts.length === 0) return;
+    const idx = Math.min(dayNum - 1, catFacts.length - 1);
+    const fact = catFacts[idx];
+    const isRead = readIds.has(fact.id);
+
+    const div = document.createElement('div');
+    div.className = 'fact-card';
+    div.innerHTML = `
+      <div class="card-top">
+        <span class="badge">${fact.label}</span>
+        <span class="fact-num">Day ${dayNum}</span>
+      </div>
+      <h2 class="fact-title">${fact.title}</h2>
+      <p class="fact-body">${fact.body}</p>
+      <div class="kicker">
+        <p class="kicker-label">The kicker</p>
+        <p class="kicker-text">${fact.kicker}</p>
+      </div>`;
+    div.onclick = () => { markRead(fact.id); currentFactId = fact.id; document.getElementById('streak-num').textContent = getReadIds().size; };
+    container.appendChild(div);
+  });
+}
+
+// ── CHALLENGE DETAIL ──
+function openChallengeDetail() {
+  const f = getDailyChallengeFact();
+  markRead(f.id);
+  currentFactId = f.id;
+  const el = document.getElementById('challenge-detail-content');
+  const now = new Date();
+  const estNow = new Date(now.toLocaleString('en-US', {timeZone:'America/New_York'}));
+  const months = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  el.innerHTML = `
+    <div style="font-size:11px;font-weight:500;letter-spacing:0.1em;text-transform:uppercase;color:var(--blue);margin-bottom:6px;">${months[estNow.getMonth()]} ${estNow.getDate()}</div>
+    <div class="detail-title">${f.title}</div>
+    <div class="detail-body">${f.body}</div>
+    <div class="detail-kicker">
+      <div class="detail-kicker-label">The kicker</div>
+      <div class="detail-kicker-text">${f.kicker}</div>
+    </div>`;
+  openPanel();
+  showPage('page-challenge-detail');
+}
+
+// ── SHARE ──
+function shareFact() {
+  const fact = FACTS.find(f => f.id === currentFactId) || getDailyChallengeFact();
+  const text = `"${fact.title}"\n\n${fact.body.substring(0,120)}...\n\nvia Under the Hood`;
+  if (navigator.share) {
+    navigator.share({title:'Under the Hood', text}).catch(()=>{});
+  } else {
+    navigator.clipboard.writeText(text).then(()=>showToast('Copied to clipboard!')).catch(()=>showToast('Share not available'));
+  }
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 2200);
+}
+
+// ── MY PROGRESS ──
+function buildProgress() {
+  const readIds = getReadIds();
+  const unlockedIds = getUnlockedIds();
+  const dayNum = getDayNumber();
+  const streak = getStreak();
+  const joinStr = getJoinDate();
+  const joinDate = parseDate(joinStr);
+  const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const joinFormatted = months[joinDate.getMonth()] + ' ' + joinDate.getDate() + ', ' + joinDate.getFullYear();
+  const totalRead = readIds.size;
+  const totalUnlocked = unlockedIds.size;
+  const libraryPct = Math.round((totalRead / FACTS.length) * 100);
+  const unlockedPct = totalUnlocked > 0 ? Math.round((totalRead / totalUnlocked) * 100) : 0;
+
+  const catData = CATEGORIES.map(cat => {
+    const unlocked = FACTS.filter(f => unlockedIds.has(f.id) && f.cat === cat).length;
+    const read = FACTS.filter(f => readIds.has(f.id) && f.cat === cat).length;
+    return {cat, label: CAT_LABELS[cat], unlocked, read};
+  }).filter(c => c.unlocked > 0).sort((a,b) => b.read - a.read);
+
+  const maxUnlocked = Math.max(...catData.map(c => c.unlocked), 1);
+
+  document.getElementById('progress-content').innerHTML = `
+    <div class="stat-grid">
+      <div class="stat-card accent">
+        <div class="stat-value">${dayNum}</div>
+        <div class="stat-label">Day you're on</div>
+      </div>
+      <div class="stat-card accent">
+        <div class="stat-value">${streak}</div>
+        <div class="stat-label">Day streak</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value">${totalRead}</div>
+        <div class="stat-label">Facts read</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value">${totalUnlocked}</div>
+        <div class="stat-label">Unlocked</div>
+      </div>
+    </div>
+    <div class="progress-section">
+      <div class="progress-label">Overall library</div>
+      <div class="progress-bar-wrap"><div class="progress-bar-fill" style="width:${libraryPct}%"></div></div>
+      <div style="font-size:11px;color:var(--text3);margin-bottom:14px;">${totalRead} of ${FACTS.length} total facts (${libraryPct}%)</div>
+    </div>
+    <div class="progress-section">
+      <div class="progress-label">Unlocked facts read</div>
+      <div class="progress-bar-wrap"><div class="progress-bar-fill" style="width:${unlockedPct}%"></div></div>
+      <div style="font-size:11px;color:var(--text3);margin-bottom:14px;">${totalRead} of ${totalUnlocked} unlocked (${unlockedPct}%)</div>
+    </div>
+    <div class="progress-section">
+      <div class="progress-label">By category</div>
+      ${catData.map(c => `
+        <div class="cat-row">
+          <div class="cat-row-label">${c.label}</div>
+          <div class="cat-row-bar"><div class="cat-row-fill" style="width:${Math.round((c.unlocked/maxUnlocked)*100)}%"></div></div>
+          <div class="cat-row-count">${c.read}/${c.unlocked}</div>
+        </div>`).join('')}
+    </div>
+    <div class="progress-section">
+      <div class="progress-label">Info</div>
+      <div class="info-row"><span class="info-key">Joined</span><span class="info-val">${joinFormatted}</span></div>
+      <div class="info-row"><span class="info-key">Timezone</span><span class="info-val">Eastern (EST)</span></div>
+      <div class="info-row"><span class="info-key">Total facts</span><span class="info-val">${FACTS.length}</span></div>
+    </div>`;
+}
+
+// ── KNOWLEDGE BANK ──
+function buildKB() {
+  const unlockedIds = getUnlockedIds();
+  const readIds = getReadIds();
+  const joinStr = getJoinDate();
+
+  // Build calendar
+  const dayNum = getDayNumber();
+  const todayStr = getESTDateString();
+  let calHtml = '<div class="cal-section"><div class="progress-label">Daily challenge archive</div><div class="cal-scroll">';
+
+  for (let d = 0; d < Math.min(dayNum, 30); d++) {
+    const date = new Date(parseDate(joinStr).getTime() + d * 86400000);
+    const dateStr = getESTDateString(date);
+    const isToday = dateStr === todayStr;
+    const dayNames = ['Su','Mo','Tu','We','Th','Fr','Sa'];
+    const dayLabel = dayNames[date.getDay()];
+    const dateNum = date.getDate();
+    // Has read on this day — simplified: check if any read facts exist (real streak logic would need per-day tracking)
+    const hasRead = d < dayNum - 1 || readIds.size > 0;
+    calHtml += `<div class="cal-day ${isToday ? 'today' : ''} ${hasRead ? 'has-read' : ''}" onclick="showDayChallenge('${dateStr}')">
+      <div class="cal-day-label">${dayLabel}</div>
+      <div class="cal-day-num">${dateNum}</div>
+      <div class="cal-dot"></div>
+    </div>`;
+  }
+  calHtml += '</div></div>';
+
+  // Category grid
+  const allUnlocked = FACTS.filter(f => unlockedIds.has(f.id));
+  const allRead = allUnlocked.filter(f => readIds.has(f.id));
+  let gridHtml = '<div class="kb-cat-grid">';
+  gridHtml += `<div class="kb-cat-card full-width" onclick="showKBList('all')">
+    <div class="kb-cat-name">All facts</div>
+    <div class="kb-cat-count">${allRead.length} read · ${allUnlocked.length} unlocked</div>
+  </div>`;
+  CATEGORIES.forEach(cat => {
+    const unlocked = FACTS.filter(f => unlockedIds.has(f.id) && f.cat === cat);
+    if (!unlocked.length) return;
+    const read = unlocked.filter(f => readIds.has(f.id)).length;
+    gridHtml += `<div class="kb-cat-card" onclick="showKBList('${cat}')">
+      <div class="kb-cat-name">${CAT_LABELS[cat]}</div>
+      <div class="kb-cat-count">${read} read · ${unlocked.length} unlocked</div>
+    </div>`;
+  });
+  // Show locked categories
+  CATEGORIES.forEach(cat => {
+    const unlocked = FACTS.filter(f => unlockedIds.has(f.id) && f.cat === cat);
+    if (unlocked.length) return;
+    gridHtml += `<div class="kb-cat-card locked" style="opacity:0.4;cursor:default;">
+      <div class="kb-cat-name">${CAT_LABELS[cat]}</div>
+      <div class="kb-cat-count">Unlocks soon</div>
+    </div>`;
+  });
+  gridHtml += '</div>';
+
+  document.getElementById('kb-content').innerHTML = calHtml + gridHtml;
+
+  // Scroll calendar to end (today)
+  setTimeout(() => {
+    const cs = document.querySelector('.cal-scroll');
+    if (cs) cs.scrollLeft = cs.scrollWidth;
+  }, 50);
+}
+
+function showDayChallenge(dateStr) {
+  const launchStr = '2025-03-15';
+  const daysFromLaunch = Math.max(0, daysBetween(launchStr, dateStr));
+  const pool = FACTS; // simplified — show any fact for that day
+  const fact = pool[daysFromLaunch % pool.length];
+  const date = parseDate(dateStr);
+  const months = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  const label = months[date.getMonth()] + ' ' + date.getDate();
+
+  document.getElementById('kb-list-title').textContent = label;
+  document.getElementById('fact-detail-back').onclick = () => showPage('page-kb');
+  const el = document.getElementById('fact-detail-content');
+  el.innerHTML = `
+    <div style="font-size:11px;font-weight:500;letter-spacing:0.1em;text-transform:uppercase;color:var(--blue);margin-bottom:6px;">Daily Challenge · ${label}</div>
+    <div class="detail-title">${fact.title}</div>
+    <div class="detail-body">${fact.body}</div>
+    <div class="detail-kicker">
+      <div class="detail-kicker-label">The kicker</div>
+      <div class="detail-kicker-text">${fact.kicker}</div>
+    </div>`;
+  showPage('page-fact-detail');
+}
+
+function showKBList(cat) {
+  const unlockedIds = getUnlockedIds();
+  const readIds = getReadIds();
+  const unlocked = cat === 'all'
+    ? FACTS.filter(f => unlockedIds.has(f.id))
+    : FACTS.filter(f => unlockedIds.has(f.id) && f.cat === cat);
+  const locked = cat === 'all' ? [] : FACTS.filter(f => !unlockedIds.has(f.id) && f.cat === cat);
+
+  document.getElementById('kb-list-title').textContent = cat === 'all' ? 'All facts' : CAT_LABELS[cat];
+  document.getElementById('fact-detail-back').onclick = () => showPage('page-kb-list');
+
+  let html = unlocked.map(f => {
+    const isRead = readIds.has(f.id);
+    return `<div class="kb-fact-item ${isRead ? '' : 'unread'}" onclick="showFactDetail(${f.id})">
+      <div class="kb-fact-title">${f.title}</div>
+      <div class="kb-dot ${isRead ? 'read' : ''}"></div>
+    </div>`;
+  }).join('');
+
+  if (locked.length) {
+    html += `<div style="font-size:10px;font-weight:500;letter-spacing:0.1em;text-transform:uppercase;color:var(--text3);margin:16px 0 10px;">Locked</div>`;
+    html += locked.map(f => `<div class="kb-fact-item locked">
+      <div class="kb-fact-title" style="color:var(--text3);">${f.title}</div>
+      <svg class="kb-lock" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
+    </div>`).join('');
+  }
+
+  document.getElementById('kb-list-content').innerHTML = html;
+  showPage('page-kb-list');
+}
+
+function showFactDetail(factId) {
+  const f = FACTS.find(x => x.id === factId);
+  if (!f) return;
+  markRead(f.id);
+  currentFactId = f.id;
+  document.getElementById('streak-num').textContent = getReadIds().size;
+  document.getElementById('fact-detail-content').innerHTML = `
+    <div class="detail-badge">${f.label}</div>
+    <div class="detail-title">${f.title}</div>
+    <div class="detail-body">${f.body}</div>
+    <div class="detail-kicker">
+      <div class="detail-kicker-label">The kicker</div>
+      <div class="detail-kicker-text">${f.kicker}</div>
+    </div>`;
+  showPage('page-fact-detail');
+}
+
+function dismissBanner() {
+  document.getElementById('install-banner').classList.remove('show');
+  localStorage.setItem(BANNER_KEY, '1');
+}
+
+init();
+</script>
+</body>
+</html>
